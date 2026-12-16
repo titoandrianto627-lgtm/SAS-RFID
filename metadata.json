@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Absensi RFID SMAN 1 Majalaya",
+  "description": "Aplikasi absensi siswa berbasis RFID dan pemindaian kamera untuk SMAN 1 Majalaya Kab. Karawang dengan rekap bulanan, kedisiplinan, dan sinkronisasi wali kelas.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

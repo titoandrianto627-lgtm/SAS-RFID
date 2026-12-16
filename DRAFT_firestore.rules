@@ -1,0 +1,359 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasEmailClaim() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.size() >= 5;
+    }
+
+    function isSignedIn() {
+      return hasEmailClaim();
+    }
+
+    function emailHash() {
+      return hashing.sha256(request.auth.token.email.lower()).toHexString().lower();
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email.lower() == 'titoandrianto627@gmail.com';
+    }
+
+    function hasRegisteredEmailDoc() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/registeredEmails/$(emailHash()));
+    }
+
+    function registeredEmailDoc() {
+      return get(/databases/$(database)/documents/registeredEmails/$(emailHash())).data;
+    }
+
+    function isRegisteredActiveEmail() {
+      return isBootstrappedAdmin() || (
+        hasRegisteredEmailDoc()
+        && registeredEmailDoc().active == true
+        && registeredEmailDoc().email.lower() == request.auth.token.email.lower()
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isRegisteredActiveEmail() && (
+          (hasRegisteredEmailDoc() && registeredEmailDoc().role == 'admin') ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        )
+      );
+    }
+
+    function isOperator() {
+      return isRegisteredActiveEmail() && !isAdmin() && (
+        (hasRegisteredEmailDoc() && registeredEmailDoc().role == 'operator') ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'operator'
+        )
+      );
+    }
+
+    function isStaff() {
+      return isAdmin() || isOperator();
+    }
+
+    // Validation Blueprints (Pillar 2)
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'photoUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'operator']
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'grantedBy', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRegisteredEmail(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'operator']
+        && data.active is bool
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll([
+          'schoolName', 'npsn', 'statusAccreditation', 'principalName',
+          'academicYear', 'semester', 'entryTime', 'adminName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolName', 'npsn', 'statusAccreditation', 'principalName',
+          'academicYear', 'semester', 'entryTime', 'adminName',
+          'adminPhotoUrl', 'schoolLogoUrl', 'updatedAt'
+        ])
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 120
+        && data.npsn is string && data.npsn.size() >= 4 && data.npsn.size() <= 20
+        && data.statusAccreditation is string && data.statusAccreditation.size() >= 2 && data.statusAccreditation.size() <= 80
+        && data.principalName is string && data.principalName.size() >= 2 && data.principalName.size() <= 120
+        && data.academicYear is string && data.academicYear.size() >= 4 && data.academicYear.size() <= 30
+        && data.semester in ['Ganjil', 'Genap']
+        && data.entryTime is string && data.entryTime.size() == 5 && data.entryTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+        && data.adminName is string && data.adminName.size() >= 2 && data.adminName.size() <= 120
+        && (!('adminPhotoUrl' in data) || (data.adminPhotoUrl is string && data.adminPhotoUrl.size() <= 2000))
+        && (!('schoolLogoUrl' in data) || (data.schoolLogoUrl is string && data.schoolLogoUrl.size() <= 2000))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHoliday(data) {
+      return data.keys().hasAll(['title', 'startDate', 'endDate', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['title', 'startDate', 'endDate', 'description', 'createdBy', 'createdAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.endDate is string && data.endDate.size() == 10 && data.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['nis', 'name', 'className', 'rfidCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['nis', 'name', 'className', 'rfidCode', 'createdAt', 'updatedAt'])
+        && data.nis is string && data.nis.size() >= 3 && data.nis.size() <= 30 && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.className is string && data.className.size() >= 2 && data.className.size() <= 30
+        && data.rfidCode is string && data.rfidCode.size() >= 4 && data.rfidCode.size() <= 64 && data.rfidCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceLog(data) {
+      return data.keys().hasAll([
+          'studentId', 'nis', 'studentName', 'className', 'rfidCode',
+          'date', 'scanTime', 'timestampMs', 'status', 'lateMinutes',
+          'sanctionCategory', 'source', 'recordedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'nis', 'studentName', 'className', 'rfidCode',
+          'date', 'scanTime', 'timestampMs', 'status', 'lateMinutes',
+          'sanctionCategory', 'source', 'recordedBy', 'createdAt'
+        ])
+        && isValidId(data.studentId)
+        && data.nis is string && data.nis.size() >= 3 && data.nis.size() <= 30 && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.className is string && data.className.size() >= 2 && data.className.size() <= 30
+        && data.rfidCode is string && data.rfidCode.size() >= 4 && data.rfidCode.size() <= 64 && data.rfidCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.scanTime is string && data.scanTime.size() == 8 && data.scanTime.matches('^\\d{2}:\\d{2}:\\d{2}$')
+        && data.timestampMs is number && data.timestampMs > 0
+        && data.status in ['tepat_waktu', 'terlambat']
+        && data.lateMinutes is number && data.lateMinutes >= 0 && data.lateMinutes <= 1440
+        && data.sanctionCategory is string && data.sanctionCategory.size() >= 1 && data.sanctionCategory.size() <= 80
+        && data.source in ['rfid', 'camera', 'manual_rfid']
+        && isValidId(data.recordedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWaliRekap(data) {
+      return data.keys().hasAll(['studentId', 'nis', 'studentName', 'className', 'date', 'status', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'nis', 'studentName', 'className', 'date', 'status', 'note', 'updatedBy', 'updatedAt'])
+        && isValidId(data.studentId)
+        && data.nis is string && data.nis.size() >= 3 && data.nis.size() <= 30 && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.className is string && data.className.size() >= 2 && data.className.size() <= 30
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.status in ['S', 'I', 'A', 'H']
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // Registered Email Allowlist Collection (keyed by SHA-256 hex of lowercased email)
+    match /registeredEmails/{emailId} {
+      allow get: if isValidId(emailId) && (isAdmin() || (isSignedIn() && emailId == emailHash()));
+      allow list: if isAdmin();
+      allow create: if isValidId(emailId)
+        && isAdmin()
+        && isValidRegisteredEmail(incoming())
+        && emailId == hashing.sha256(incoming().email.lower()).toHexString().lower()
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(emailId)
+        && isAdmin()
+        && isValidRegisteredEmail(incoming())
+        && incoming().email == existing().email
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt']);
+      allow delete: if isValidId(emailId)
+        && isAdmin()
+        && existing().email.lower() != 'titoandrianto627@gmail.com';
+    }
+
+    // Users Collection (strictly restricted to registered emails only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && ((isOwner(userId) && isRegisteredActiveEmail()) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().uid == request.auth.uid && incoming().role == 'admin') ||
+          (isRegisteredActiveEmail() && isOwner(userId) && incoming().role == 'operator' && incoming().email.lower() == request.auth.token.email.lower())
+        );
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'photoUrl', 'updatedAt'])) ||
+          (isRegisteredActiveEmail() && isOwner(userId) && incoming().role == 'operator' && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'photoUrl', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins Collection
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && ((isOwner(adminId) && isRegisteredActiveEmail()) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdminGrant(incoming())
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // School Settings Collection
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidSchoolSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidSchoolSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'npsn', 'statusAccreditation', 'principalName',
+          'academicYear', 'semester', 'entryTime', 'adminName',
+          'adminPhotoUrl', 'schoolLogoUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Holidays Collection
+    match /holidays/{holidayId} {
+      allow get: if isValidId(holidayId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(holidayId)
+        && isAdmin()
+        && isValidHoliday(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(holidayId)
+        && isAdmin()
+        && isValidHoliday(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'startDate', 'endDate', 'description']);
+      allow delete: if isValidId(holidayId) && isAdmin();
+    }
+
+    // Students Collection
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(studentId)
+        && isAdmin()
+        && isValidStudent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId)
+        && isAdmin()
+        && isValidStudent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nis', 'name', 'className', 'rfidCode', 'updatedAt']);
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    // Attendance Logs Collection
+    match /attendanceLogs/{logId} {
+      allow get: if isValidId(logId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(logId)
+        && isAdmin()
+        && isValidAttendanceLog(incoming())
+        && incoming().recordedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId));
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Wali Kelas Rekap Collection
+    match /waliRekap/{rekapId} {
+      allow get: if isValidId(rekapId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(rekapId)
+        && isAdmin()
+        && isValidWaliRekap(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId));
+      allow update: if isValidId(rekapId)
+        && isAdmin()
+        && isValidWaliRekap(incoming())
+        && incoming().studentId == existing().studentId
+        && incoming().date == existing().date
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'studentName', 'className', 'nis', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(rekapId) && isAdmin();
+    }
+  }
+}

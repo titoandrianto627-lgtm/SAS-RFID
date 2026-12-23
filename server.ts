@@ -469,100 +469,28 @@ async function startServer(): Promise<void> {
   app.use(express.json({ limit: '4mb' }));
   app.use(cookieParser());
 
-  // Captcha generation
+  // Username/password & captcha login disabled — Google Login only
   app.get('/api/auth/captcha', (_req: Request, res: Response) => {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 5; i++) {
-      code += alphabet[crypto.randomInt(0, alphabet.length)];
-    }
-    const nonce = crypto.randomBytes(12).toString('hex');
-    const token = signToken({
-      nonce,
-      code,
-      exp: Date.now() + 5 * 60 * 1000,
-    });
-    res.json({
-      token,
-      svgDataUrl: generateCaptchaSvg(code),
+    res.status(410).json({
+      error: 'Login dengan username dan password telah dinonaktifkan. Silakan masuk menggunakan akun Google.',
     });
   });
 
-  app.post('/api/auth/login', (req: Request, res: Response) => {
-    const { username, password, captchaCode, captchaToken } = req.body as {
-      username?: string;
-      password?: string;
-      captchaCode?: string;
-      captchaToken?: string;
-    };
-
-    if (!username || !password || !captchaCode || !captchaToken) {
-      res.status(400).json({ error: 'Lengkapi username, password, dan kode verifikasi.' });
-      return;
-    }
-
-    const verifiedCaptcha = verifyToken<{ nonce: string; code: string; exp: number }>(captchaToken);
-    if (!verifiedCaptcha || usedCaptchaNonces.has(verifiedCaptcha.nonce)) {
-      res.status(400).json({ error: 'Kode verifikasi kedaluwarsa. Silakan muat ulang kode.' });
-      return;
-    }
-
-    if (captchaCode.trim().toUpperCase() !== verifiedCaptcha.code) {
-      res.status(400).json({ error: 'Kode verifikasi tidak sesuai.' });
-      return;
-    }
-
-    const account = dbState.accounts.find((a) => a.username.toLowerCase() === username.trim().toLowerCase());
-    if (!account || !verifyPassword(password, account.salt, account.passwordHash)) {
-      res.status(401).json({ error: 'Username atau password salah.' });
-      return;
-    }
-
-    usedCaptchaNonces.add(verifiedCaptcha.nonce);
-    if (usedCaptchaNonces.size > 500) {
-      usedCaptchaNonces.clear();
-    }
-
-    const sessionPayload: SessionPayload = {
-      id: account.id,
-      username: account.username,
-      displayName: account.displayName,
-      role: account.role,
-      exp: Date.now() + 1000 * 60 * 60 * 12,
-    };
-
-    const sessionToken = signToken(sessionPayload);
-    setSessionCookie(req, res, sessionToken);
-
-    res.json({
-      user: {
-        id: account.id,
-        username: account.username,
-        displayName: account.displayName,
-        role: account.role,
-        photoUrl: account.role === 'admin' ? dbState.settings.adminPhotoUrl : undefined,
-        authMode: 'local',
-      },
+  app.post('/api/auth/login', (_req: Request, res: Response) => {
+    res.status(403).json({
+      error: 'Login dengan username dan password telah dinonaktifkan. Silakan masuk menggunakan akun Google.',
     });
   });
 
   app.get('/api/auth/me', (req: AuthedRequest, res: Response) => {
-    const token = req.cookies?.[COOKIE_NAME] as string | undefined;
-    const session = verifyToken<SessionPayload>(token);
-    if (!session) {
-      res.status(401).json({ user: null });
-      return;
-    }
-    res.json({
-      user: {
-        id: session.id,
-        username: session.username,
-        displayName: session.displayName,
-        role: session.role,
-        photoUrl: session.role === 'admin' ? dbState.settings.adminPhotoUrl : undefined,
-        authMode: 'local',
-      },
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    res.clearCookie(COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: isHttps ? 'none' : 'lax',
+      secure: isHttps,
+      path: '/',
     });
+    res.status(401).json({ user: null });
   });
 
   app.post('/api/auth/logout', (req: Request, res: Response) => {
@@ -822,8 +750,8 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
-  // RFID / Camera Scan endpoint (Admin only)
-  app.post('/api/attendance/scan', requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+  // RFID / Camera Scan endpoint (Admin & Operator)
+  app.post('/api/attendance/scan', requireAuth, (req: AuthedRequest, res: Response) => {
     const { code, source } = req.body as { code?: string; source?: ScanSource };
     const cleanCode = (code || '').trim();
     if (!cleanCode) {

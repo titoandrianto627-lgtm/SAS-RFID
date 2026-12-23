@@ -326,7 +326,7 @@ service cloud.firestore {
       allow get: if isValidId(logId) && isStaff();
       allow list: if isStaff();
       allow create: if isValidId(logId)
-        && isAdmin()
+        && isStaff()
         && isValidAttendanceLog(incoming())
         && incoming().recordedBy == request.auth.uid
         && incoming().createdAt == request.time

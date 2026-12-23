@@ -101,7 +101,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { key: 'live_report', label: 'Live Report', icon: Radio },
-  { key: 'scanner', label: 'Scanner RFID', icon: ScanLine, adminOnly: true },
+  { key: 'scanner', label: 'Scanner RFID', icon: ScanLine },
   { key: 'kedisiplinan', label: 'Kedisiplinan', icon: AlertTriangle, adminOnly: true },
   { key: 'students', label: 'Database Siswa', icon: Database, adminOnly: true },
   { key: 'rekap_bulanan', label: 'Rekap Bulanan', icon: Calendar, adminOnly: true },
@@ -203,19 +203,6 @@ function AppShell() {
         return;
       }
 
-      try {
-        const res = await fetch('/api/auth/me', { credentials: 'include' });
-        if (res.ok) {
-          const data = (await res.json()) as { user: AuthSession | null };
-          if (mounted && data.user) {
-            setSession(data.user);
-            setAuthChecking(false);
-            return;
-          }
-        }
-      } catch {
-        // Ignore network error
-      }
       if (mounted) {
         setSession(null);
         setAuthChecking(false);
@@ -289,7 +276,12 @@ function AppShell() {
   }, [session]);
 
   useEffect(() => {
-    if (session?.role === 'operator' && activeMenu !== 'dashboard' && activeMenu !== 'live_report') {
+    if (
+      session?.role === 'operator' &&
+      activeMenu !== 'dashboard' &&
+      activeMenu !== 'live_report' &&
+      activeMenu !== 'scanner'
+    ) {
       setActiveMenu('dashboard');
     }
   }, [session, activeMenu]);
@@ -670,11 +662,7 @@ function AppShell() {
     return (
       <>
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-        <LoginPage
-          onLocalLoginSuccess={(user) => setSession(user)}
-          onGoogleLogin={handleGoogleLogin}
-          notify={notify}
-        />
+        <LoginPage onGoogleLogin={handleGoogleLogin} />
       </>
     );
   }
@@ -818,24 +806,20 @@ function AppShell() {
                   />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-[#3C191B]">
-                    {session.role === 'admin' ? 'Terminal Cepat' : 'Pantau Live'}
-                  </p>
+                  <p className="text-xs font-bold text-[#3C191B]">Terminal Cepat</p>
                   <p className="text-[11px] text-[#784346] leading-snug mt-0.5">
-                    {session.role === 'admin'
-                      ? 'Scan kartu RFID & QR siswa real-time'
-                      : 'Pantau kehadiran siswa hari ini'}
+                    Scan kartu RFID &amp; QR siswa real-time
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveMenu(session.role === 'admin' ? 'scanner' : 'live_report');
+                    setActiveMenu('scanner');
                     setSidebarOpen(false);
                   }}
                   className="w-full py-2 text-xs font-bold text-white bg-gradient-to-r from-[#FF7596] to-[#F45A7F] hover:opacity-95 rounded-full shadow-[0_6px_14px_rgba(244,90,127,0.35)] transition-opacity"
                 >
-                  {session.role === 'admin' ? 'Buka Scanner' : 'Live Report'}
+                  Buka Scanner
                 </button>
               </div>
             )}
@@ -928,7 +912,7 @@ function AppShell() {
                 <span className="hidden xl:inline">{voiceEnabled ? 'Suara Aktif' : 'Bisukan'}</span>
               </button>
 
-              {session.role === 'admin' && activeMenu !== 'scanner' && (
+              {activeMenu !== 'scanner' && (
                 <button
                   type="button"
                   onClick={() => setActiveMenu('scanner')}
@@ -993,7 +977,7 @@ function AppShell() {
               />
             )}
 
-            {activeMenu === 'scanner' && session.role === 'admin' && (
+            {activeMenu === 'scanner' && (
               <ScannerView
                 settings={settings}
                 holidays={holidays}

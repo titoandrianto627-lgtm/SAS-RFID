@@ -103,7 +103,7 @@ export const GuideView: React.FC = () => {
           </div>
           <ol className="space-y-2 text-sm text-slate-700 list-decimal pl-5 leading-relaxed">
             <li>
-              <strong>Login Keamanan:</strong> Masuk sebagai <strong>Admin</strong> (<code className="font-mono text-xs bg-[#F5F0EB] px-1.5 py-0.5 rounded">admin</code> / <code className="font-mono text-xs bg-[#F5F0EB] px-1.5 py-0.5 rounded">admin123</code>) untuk kontrol penuh, atau <strong>Operator</strong> (<code className="font-mono text-xs bg-[#F5F0EB] px-1.5 py-0.5 rounded">operator</code> / <code className="font-mono text-xs bg-[#F5F0EB] px-1.5 py-0.5 rounded">operator123</code>) untuk memantau Dashboard &amp; Live Report, atau gunakan <strong>Akun Google</strong>.
+              <strong>Login Keamanan:</strong> Masuk menggunakan <strong>Akun Google</strong> resmi yang telah terdaftar di sistem. Peran <strong>Admin</strong> memiliki kontrol penuh (termasuk mengelola daftar email akses), sedangkan <strong>Operator</strong> dapat mengakses Dashboard, Live Report, dan Scanner RFID.
             </li>
             <li>
               <strong>Siapkan Data Siswa:</strong> Unduh template Excel pada menu <em>Database Siswa</em>, isi NIS, Nama, dan Kelas, lalu impor massal.

@@ -667,7 +667,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="border-b border-[#F0EAE4] pb-3">
                 <h3 className="text-base font-bold text-slate-900">Manajemen Akun Akses</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Kelola akun Admin (akses penuh) dan Operator (Dashboard &amp; Live Report)
+                  Kelola akun Admin (akses penuh) dan Operator (Dashboard, Live Report &amp; Scanner RFID)
                 </p>
               </div>
 

@@ -292,9 +292,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
           {/* Scanner Input Area */}
-          <div className="xl:col-span-7 bg-white border border-[#F0EAE4] rounded-[24px] p-6 space-y-5 shadow-[0_10px_28px_rgba(92,76,120,0.05)]">
+          <div className="md:col-span-7 bg-white border border-[#F0EAE4] rounded-[24px] p-5 sm:p-6 space-y-5 shadow-[0_10px_28px_rgba(92,76,120,0.05)]">
             {mode === 'rfid' ? (
               <>
                 <div className="space-y-1">
@@ -433,7 +433,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           </div>
 
           {/* Live Today Scan Queue */}
-          <div className="xl:col-span-5 bg-white border border-[#F0EAE4] rounded-[24px] p-6 space-y-4 shadow-[0_10px_28px_rgba(92,76,120,0.05)]">
+          <div className="md:col-span-5 bg-white border border-[#F0EAE4] rounded-[24px] p-5 sm:p-6 space-y-4 shadow-[0_10px_28px_rgba(92,76,120,0.05)]">
             <div className="flex items-center justify-between border-b border-[#F0EAE4] pb-3">
               <div>
                 <h3 className="text-base font-bold text-[#2D243C]">Antrean Masuk Hari Ini</h3>

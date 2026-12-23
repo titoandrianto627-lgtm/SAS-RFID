@@ -188,7 +188,28 @@ export async function signInWithGoogleFirebase(): Promise<{
   photoUrl?: string;
   role: UserRole;
 }> {
-  const cred = await signInWithPopup(auth, googleProvider);
+  let cred;
+  try {
+    cred = await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    if (code === 'auth/unauthorized-domain') {
+      throw new Error(
+        `Domain "${hostname}" belum diizinkan di Firebase Authentication. Tambahkan domain tersebut di Firebase Console → Authentication → Settings → Authorized domains.`
+      );
+    }
+    if (code === 'auth/popup-blocked') {
+      throw new Error(
+        'Jendela login Google diblokir oleh browser. Izinkan pop-up untuk situs ini lalu coba lagi.'
+      );
+    }
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      throw new Error('Login Google dibatalkan sebelum selesai.');
+    }
+    throw err instanceof Error ? err : new Error('Gagal menghubungkan ke akun Google.');
+  }
   const user = cred.user;
   const authCheck = await verifyAuthorizedFirebaseUser(user);
 

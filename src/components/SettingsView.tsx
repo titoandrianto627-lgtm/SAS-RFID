@@ -264,11 +264,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* School Profile & Admin Identity */}
         <form
           onSubmit={handleSaveProfile}
-          className="xl:col-span-7 bg-white border border-[#F0EAE4] rounded-[22px] p-6 space-y-5 shadow-[0_8px_28px_rgba(30,41,59,0.05)]"
+          className="lg:col-span-7 bg-white border border-[#F0EAE4] rounded-[22px] p-5 sm:p-6 space-y-5 shadow-[0_8px_28px_rgba(30,41,59,0.05)]"
         >
           <h3 className="text-base font-bold text-slate-900 border-b border-[#F0EAE4] pb-3">
             Profil Sekolah &amp; Jadwal Masuk
@@ -434,7 +434,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </form>
 
         {/* Holiday Calendar & Accounts */}
-        <div className="xl:col-span-5 space-y-6">
+        <div className="lg:col-span-5 space-y-5">
           <div className="bg-white border border-[#F0EAE4] rounded-[22px] p-6 space-y-4 shadow-[0_8px_28px_rgba(30,41,59,0.05)]">
             <div className="border-b border-[#F0EAE4] pb-3">
               <h3 className="text-base font-bold text-slate-900">

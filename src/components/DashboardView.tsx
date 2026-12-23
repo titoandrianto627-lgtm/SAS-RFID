@@ -212,10 +212,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       )}
 
       {/* Tier 1: Pastel Pink-to-Lavender Hero Banner (Matching "Grow Your Online Store") */}
-      <section className="relative bg-gradient-to-r from-[#FFE3EA] via-[#FCE6F2] to-[#F1E8FF] rounded-[28px] overflow-hidden border border-white/80 shadow-[0_14px_34px_rgba(148,125,212,0.14)] grid grid-cols-1 lg:grid-cols-12 items-center">
-        <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-          <div className="space-y-2 max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#1E1952] leading-[1.15] tracking-tight">
+      <section className="relative bg-gradient-to-r from-[#FFE3EA] via-[#FCE6F2] to-[#F1E8FF] rounded-[28px] overflow-hidden border border-white/80 shadow-[0_14px_34px_rgba(148,125,212,0.14)] grid grid-cols-1 md:grid-cols-12 items-center">
+        <div className="md:col-span-7 p-5 sm:p-6 lg:p-7 space-y-3">
+          <div className="space-y-1.5 max-w-xl">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#1E1952] leading-[1.15] tracking-tight">
               Kelola Presensi {settings.schoolName}
             </h2>
             <p className="text-xs sm:text-sm text-[#5D547E] leading-relaxed">
@@ -243,14 +243,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-5 h-52 sm:h-60 lg:h-full relative overflow-hidden">
+        <div className="md:col-span-5 h-44 sm:h-48 md:h-full relative overflow-hidden">
           <img
             src="/src/assets/images/clay_rfid_hero_1797389393043.jpg"
             alt="Ilustrasi terminal presensi RFID siswa"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center"
           />
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F9E7F4] to-transparent pointer-events-none" />
+          <div className="hidden md:block absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F9E7F4] to-transparent pointer-events-none" />
         </div>
       </section>
 
@@ -287,7 +287,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
           <div className="rounded-2xl bg-[#F8F6FC] border border-[#EFEBF8] px-4 py-3 space-y-0.5">
             <p className="text-[11px] font-medium text-[#7D7998]">Kepala Sekolah</p>
             <p className="text-xs sm:text-sm font-bold text-[#1E1952] truncate">
@@ -325,7 +325,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Tier 2: 4 Pastel 3D KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
         {/* KPI 1: Soft Sky Blue */}
         <div className="bg-gradient-to-b from-[#E5F0FF] to-[#D8E8FE] border border-white/80 rounded-[24px] p-5 shadow-[0_10px_22px_rgba(92,146,235,0.12),inset_0_2px_4px_rgba(255,255,255,0.7)] space-y-3">
           <div className="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#6AA9FB] to-[#4584EE] text-white flex items-center justify-center shadow-[0_8px_16px_rgba(69,132,238,0.34),inset_0_1px_2px_rgba(255,255,255,0.5)]">
@@ -392,9 +392,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Tier 3: Multi-color 3D Bar Overview + Top Composition Donut */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Left: Ringkasan Kehadiran (Multi-colored 3D Bar Chart) */}
-        <section className="lg:col-span-7 bg-[#FFFDFB] border border-white rounded-[26px] p-5 sm:p-6 shadow-[0_10px_28px_rgba(95,92,160,0.08)] flex flex-col justify-between">
+        <section className="md:col-span-7 bg-[#FFFDFB] border border-white rounded-[26px] p-5 shadow-[0_10px_28px_rgba(95,92,160,0.08)] flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h3 className="text-base font-bold text-[#1E1952]">Ringkasan Kehadiran Kelas</h3>
@@ -467,7 +467,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
 
         {/* Right: Komposisi Kehadiran (Matching "Top Categories" Donut Card) */}
-        <section className="lg:col-span-5 bg-[#FFFDFB] border border-white rounded-[26px] p-5 sm:p-6 shadow-[0_10px_28px_rgba(95,92,160,0.08)] flex flex-col justify-between">
+        <section className="md:col-span-5 bg-[#FFFDFB] border border-white rounded-[26px] p-5 shadow-[0_10px_28px_rgba(95,92,160,0.08)] flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h3 className="text-base font-bold text-[#1E1952]">Komposisi Kehadiran</h3>
             <button
@@ -581,9 +581,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Tier 4: Recent Scans + Top Classes */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Left: Aktivitas Presensi Terbaru (Matching "Recent Orders") */}
-        <section className="lg:col-span-6 bg-[#FFFDFB] border border-white rounded-[26px] p-5 sm:p-6 shadow-[0_10px_28px_rgba(95,92,160,0.08)] space-y-4">
+        <section className="md:col-span-6 bg-[#FFFDFB] border border-white rounded-[26px] p-5 shadow-[0_10px_28px_rgba(95,92,160,0.08)] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-bold text-[#1E1952]">Aktivitas Presensi Terbaru</h3>
             <div className="flex items-center gap-2">
@@ -718,7 +718,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
 
         {/* Right: Kelas Paling Disiplin (Matching "Best Selling Products") */}
-        <section className="lg:col-span-6 bg-[#FFFDFB] border border-white rounded-[26px] p-5 sm:p-6 shadow-[0_10px_28px_rgba(95,92,160,0.08)] space-y-4">
+        <section className="md:col-span-6 bg-[#FFFDFB] border border-white rounded-[26px] p-5 shadow-[0_10px_28px_rgba(95,92,160,0.08)] space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-bold text-[#1E1952]">Kehadiran Terbaik per Kelas</h3>
             <button

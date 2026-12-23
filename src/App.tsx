@@ -683,23 +683,23 @@ function AppShell() {
   const firstName = session.displayName.split(' ')[0] || 'Admin';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#BEC3FC] via-[#B3B8FA] to-[#A4AAFA] lg:p-5 xl:p-6 flex justify-center">
+    <div className="min-h-screen bg-gradient-to-br from-[#BEC3FC] via-[#B3B8FA] to-[#A4AAFA] md:p-4 lg:p-5 flex justify-center">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      <div className="w-full max-w-[1440px] bg-[#FAF6F1] lg:rounded-[34px] lg:shadow-[0_28px_72px_rgba(67,65,158,0.24)] lg:border-[3px] lg:border-white/75 flex min-h-screen lg:min-h-[calc(100vh-3rem)] lg:p-3.5 gap-4 overflow-x-clip">
+      <div className="w-full max-w-[1600px] bg-[#FAF6F1] md:rounded-[30px] md:shadow-[0_28px_72px_rgba(67,65,158,0.24)] md:border-[3px] md:border-white/75 flex min-h-screen md:min-h-[calc(100vh-2rem)] md:p-3 gap-3.5 overflow-x-clip">
         {/* Mobile Sidebar Backdrop */}
         {sidebarOpen && (
           <div
-            className="fixed inset-0 z-30 bg-[#1E1952]/35 backdrop-blur-[1px] lg:hidden"
+            className="fixed inset-0 z-30 bg-[#1E1952]/35 backdrop-blur-[1px] md:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         )}
 
         {/* Vibrant 3D Periwinkle Clay Sidebar */}
         <aside
-          className={`no-print fixed lg:sticky top-0 left-0 z-40 h-screen lg:h-auto lg:min-h-[calc(100vh-4.75rem)] bg-gradient-to-b from-[#7C80F7] via-[#6D71ED] to-[#6164E3] text-white lg:rounded-[28px] shadow-[0_18px_38px_rgba(97,100,227,0.36),inset_0_2px_4px_rgba(255,255,255,0.35)] flex flex-col justify-between transition-all duration-200 shrink-0 ${
-            railCompact ? 'w-[86px]' : 'w-[228px]'
-          } ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+          className={`no-print fixed md:sticky top-0 left-0 z-40 h-screen md:h-auto md:min-h-[calc(100vh-3.5rem)] bg-gradient-to-b from-[#7C80F7] via-[#6D71ED] to-[#6164E3] text-white md:rounded-[26px] shadow-[0_18px_38px_rgba(97,100,227,0.36),inset_0_2px_4px_rgba(255,255,255,0.35)] flex flex-col justify-between transition-all duration-200 shrink-0 ${
+            railCompact ? 'w-[82px]' : 'w-[216px]'
+          } ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
         >
           <div className="p-4 space-y-5 overflow-y-auto">
             {/* Centered 3D Medallion Crest & Greeting */}
@@ -707,7 +707,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => setRailCompact((prev) => !prev)}
-                className="hidden lg:inline-flex absolute right-0 top-0 p-1.5 rounded-xl text-white/75 hover:text-white hover:bg-white/15 transition-colors"
+                className="hidden md:inline-flex absolute right-0 top-0 p-1.5 rounded-xl text-white/75 hover:text-white hover:bg-white/15 transition-colors"
                 title={railCompact ? 'Perluas menu' : 'Ciutkan menu'}
                 aria-label={railCompact ? 'Perluas menu' : 'Ciutkan menu'}
               >
@@ -721,7 +721,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="lg:hidden absolute right-0 top-0 p-1 text-white/80 hover:text-white"
+                className="md:hidden absolute right-0 top-0 p-1 text-white/80 hover:text-white"
                 aria-label="Tutup menu"
               >
                 <X className="w-5 h-5" />
@@ -846,7 +846,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 text-[#5556DF] hover:text-[#1E1952] bg-white rounded-2xl shadow-xs"
+                className="md:hidden p-2 text-[#5556DF] hover:text-[#1E1952] bg-white rounded-2xl shadow-xs"
                 aria-label="Buka navigasi"
               >
                 <Menu className="w-5 h-5" />

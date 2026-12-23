@@ -115,6 +115,7 @@ export interface AppDataState {
 export type MenuKey =
   | 'dashboard'
   | 'scanner'
+  | 'absen_manual'
   | 'live_report'
   | 'kedisiplinan'
   | 'students'

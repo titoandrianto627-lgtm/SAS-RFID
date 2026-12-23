@@ -227,10 +227,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('scanner')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-[#9376F8] to-[#7456EC] hover:opacity-95 rounded-full shadow-[0_10px_22px_rgba(116,86,236,0.34),inset_0_1px_2px_rgba(255,255,255,0.45)] transition-all whitespace-nowrap"
+              className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-white rounded-full transition-all whitespace-nowrap ${
+                dayStatus.isLocked
+                  ? 'bg-gradient-to-r from-[#E56B8C] to-[#C84E70] hover:opacity-95 shadow-[0_10px_22px_rgba(200,78,112,0.30)]'
+                  : 'bg-gradient-to-r from-[#9376F8] to-[#7456EC] hover:opacity-95 shadow-[0_10px_22px_rgba(116,86,236,0.34),inset_0_1px_2px_rgba(255,255,255,0.45)]'
+              }`}
             >
               <ScanLine className="w-4 h-4" />
-              Buka Scanner RFID
+              {dayStatus.isLocked ? 'Scanner Dikunci (Libur)' : 'Buka Scanner RFID'}
             </button>
 
             <div className="text-xs text-[#544A75] font-medium flex items-center gap-2">

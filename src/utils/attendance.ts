@@ -42,7 +42,27 @@ export function isWeekendDate(dateStr: string): boolean {
 }
 
 export function getHolidayForDate(dateStr: string, holidays: Holiday[]): Holiday | undefined {
-  return holidays.find((h) => dateStr >= h.startDate && dateStr <= h.endDate);
+  const target = dateStr.trim();
+  return holidays.find((h) => {
+    const start = (h.startDate || '').trim();
+    const end = (h.endDate || start).trim();
+    if (!start) return false;
+    const minDate = start <= end ? start : end;
+    const maxDate = start <= end ? end : start;
+    return target >= minDate && target <= maxDate;
+  });
+}
+
+export function getNextActiveSchoolDate(fromDateStr: string, holidays: Holiday[]): string {
+  const base = parseDateYmd(fromDateStr);
+  for (let offset = 1; offset <= 366; offset++) {
+    const candidate = new Date(base.getTime() + offset * 86400000);
+    const ymd = getJakartaDateString(candidate);
+    if (!checkSchoolDayStatus(ymd, holidays).isLocked) {
+      return ymd;
+    }
+  }
+  return fromDateStr;
 }
 
 export function checkSchoolDayStatus(

@@ -15,6 +15,7 @@ import {
   ScanLine,
   Search,
   Settings,
+  UserCheck,
   Volume2,
   VolumeX,
   X,
@@ -31,6 +32,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { GuideView } from './components/GuideView.tsx';
 import { LiveReportView } from './components/LiveReportView.tsx';
 import { LoginPage } from './components/LoginPage.tsx';
+import { ManualAttendanceView } from './components/ManualAttendanceView.tsx';
 import { MonthlyRekapView } from './components/MonthlyRekapView.tsx';
 import { ScannerView } from './components/ScannerView.tsx';
 import { SchoolCrest } from './components/SchoolCrest.tsx';
@@ -102,6 +104,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { key: 'live_report', label: 'Live Report', icon: Radio },
   { key: 'scanner', label: 'Scanner RFID', icon: ScanLine },
+  { key: 'absen_manual', label: 'Absen Manual', icon: UserCheck, adminOnly: true },
   { key: 'kedisiplinan', label: 'Kedisiplinan', icon: AlertTriangle, adminOnly: true },
   { key: 'students', label: 'Database Siswa', icon: Database, adminOnly: true },
   { key: 'rekap_bulanan', label: 'Rekap Bulanan', icon: Calendar, adminOnly: true },
@@ -1023,13 +1026,27 @@ function AppShell() {
               />
             )}
 
+            {activeMenu === 'absen_manual' && session.role === 'admin' && (
+              <ManualAttendanceView
+                students={students}
+                attendanceLogs={activeAttendanceLogs}
+                waliRekap={activeWaliRekap}
+                holidays={holidays}
+                onSaveWaliRekap={handleSaveWaliRekap}
+                onNavigate={setActiveMenu}
+                notify={notify}
+              />
+            )}
+
             {activeMenu === 'rekap_wali' && session.role === 'admin' && (
               <WaliRekapView
                 students={students}
                 attendanceLogs={activeAttendanceLogs}
                 waliRekap={activeWaliRekap}
                 holidays={holidays}
+                settings={settings}
                 onSaveWaliRekap={handleSaveWaliRekap}
+                onNavigate={setActiveMenu}
                 notify={notify}
               />
             )}

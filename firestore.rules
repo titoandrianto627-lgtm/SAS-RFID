@@ -83,6 +83,11 @@ service cloud.firestore {
       return isAdmin() || isOperator();
     }
 
+    // Enforce 5-day school week (Monday-Friday) in Asia/Jakarta (UTC+7)
+    function isJakartaWeekday(ts) {
+      return (ts + duration.value(7, 'h')).dayOfWeek() in [1, 2, 3, 4, 5];
+    }
+
     // Validation Blueprints (Pillar 2)
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
@@ -327,6 +332,7 @@ service cloud.firestore {
       allow list: if isStaff();
       allow create: if isValidId(logId)
         && isStaff()
+        && isJakartaWeekday(request.time)
         && isValidAttendanceLog(incoming())
         && incoming().recordedBy == request.auth.uid
         && incoming().createdAt == request.time

@@ -3,6 +3,7 @@ import { Html5Qrcode } from 'html5-qrcode';
 import {
   Camera,
   CameraOff,
+  CalendarDays,
   CheckCircle2,
   CreditCard,
   Lock,
@@ -15,6 +16,7 @@ import {
   formatIndonesianDate,
   getJakartaDateString,
   getJakartaTimeString,
+  getNextActiveSchoolDate,
 } from '../utils/attendance.ts';
 import type {
   AttendanceLog,
@@ -94,6 +96,16 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const today = getJakartaDateString(now);
   const clockStr = getJakartaTimeString(now);
   const dayStatus = checkSchoolDayStatus(today, holidays);
+  const nextSchoolDate = useMemo(
+    () => (dayStatus.isLocked ? getNextActiveSchoolDate(today, holidays) : null),
+    [dayStatus.isLocked, today, holidays]
+  );
+  const upcomingHolidays = useMemo(() => {
+    return [...holidays]
+      .filter((h) => (h.endDate || h.startDate) >= today)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .slice(0, 5);
+  }, [holidays, today]);
 
   const todayLogs = useMemo(
     () => attendanceLogs.filter((l) => l.date === today),
@@ -118,17 +130,22 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   }, []);
 
   useEffect(() => {
-    if ((mode !== 'camera' || dayStatus.isLocked) && scannerRef.current && cameraActive) {
-      scannerRef.current
+    if ((mode !== 'camera' || dayStatus.isLocked) && scannerRef.current) {
+      const current = scannerRef.current;
+      scannerRef.current = null;
+      current
         .stop()
-        .then(() => {
-          scannerRef.current?.clear();
-          scannerRef.current = null;
+        .catch(() => {})
+        .finally(() => {
+          try {
+            current.clear();
+          } catch {
+            // ignore clear errors
+          }
           setCameraActive(false);
-        })
-        .catch(() => {});
+        });
     }
-  }, [mode, dayStatus.isLocked, cameraActive]);
+  }, [mode, dayStatus.isLocked]);
 
   const executeScan = async (code: string, source: ScanSource) => {
     if (dayStatus.isLocked) {
@@ -245,9 +262,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           <div className="flex items-center gap-1 p-1 bg-white/80 border border-[#E2DAF5] rounded-full">
             <button
               type="button"
+              disabled={dayStatus.isLocked}
               onClick={() => setMode('rfid')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                mode === 'rfid'
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
+                mode === 'rfid' && !dayStatus.isLocked
                   ? 'bg-gradient-to-r from-[#8E7AE6] to-[#7762D4] text-white shadow-xs'
                   : 'text-[#6B5E8C] hover:text-[#2D243C]'
               }`}
@@ -257,9 +275,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             </button>
             <button
               type="button"
+              disabled={dayStatus.isLocked}
               onClick={() => setMode('camera')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                mode === 'camera'
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
+                mode === 'camera' && !dayStatus.isLocked
                   ? 'bg-gradient-to-r from-[#8E7AE6] to-[#7762D4] text-white shadow-xs'
                   : 'text-[#6B5E8C] hover:text-[#2D243C]'
               }`}
@@ -282,14 +301,49 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
       {/* Holiday / Weekend Lock Screen */}
       {dayStatus.isLocked ? (
-        <div className="bg-[#FCE9E3] border border-[#F5D0C5] text-[#2D243C] rounded-[26px] p-8 text-center space-y-3 shadow-[0_10px_28px_rgba(232,123,101,0.12)]">
+        <div className="bg-[#FCE9E3] border border-[#F5D0C5] text-[#2D243C] rounded-[26px] p-7 sm:p-9 text-center space-y-4 shadow-[0_10px_28px_rgba(232,123,101,0.12)]">
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#F8A592] to-[#E67761] text-white flex items-center justify-center mx-auto shadow-[0_8px_18px_rgba(230,119,97,0.3)]">
             <Lock className="w-7 h-7" />
           </div>
-          <h3 className="text-lg font-bold text-[#2D243C]">Scanner Presensi Dikunci Otomatis</h3>
-          <p className="text-sm text-[#7A5B53] max-w-xl mx-auto leading-relaxed">
-            {dayStatus.reason}. Sesuai sistem lima hari sekolah dan kalender libur yang dikonfigurasi pada menu Pengaturan, seluruh proses pemindaian RFID dan kamera dinonaktifkan untuk hari ini.
-          </p>
+          <div className="space-y-1.5">
+            <h3 className="text-lg sm:text-xl font-bold text-[#2D243C]">
+              Pemindaian Presensi Dikunci Otomatis
+            </h3>
+            <p className="text-sm text-[#7A5B53] max-w-xl mx-auto leading-relaxed">
+              <strong>{dayStatus.reason}.</strong> Seluruh pemindaian kartu RFID maupun kamera QR dinonaktifkan secara otomatis untuk hari ini.
+            </p>
+            {nextSchoolDate && (
+              <p className="text-xs font-semibold text-[#5E4CB8] pt-1">
+                Pemindaian dibuka kembali pada: {formatIndonesianDate(nextSchoolDate)}
+              </p>
+            )}
+          </div>
+
+          {upcomingHolidays.length > 0 && (
+            <div className="max-w-lg mx-auto mt-2 bg-white/80 border border-[#F3CBC0] rounded-2xl p-4 text-left space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#7A4437]">
+                <CalendarDays className="w-4 h-4 text-[#E67761]" />
+                <span>Jadwal Hari Libur yang Mengunci Scanner</span>
+              </div>
+              <div className="divide-y divide-[#F6DDD6]">
+                {upcomingHolidays.map((h) => {
+                  const isTodayHoliday =
+                    today >= (h.startDate <= h.endDate ? h.startDate : h.endDate) &&
+                    today <= (h.startDate <= h.endDate ? h.endDate : h.startDate);
+                  return (
+                    <div key={h.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                      <span className={`font-semibold ${isTodayHoliday ? 'text-rose-700' : 'text-[#2D243C]'}`}>
+                        {h.title}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#7A5B53] shrink-0">
+                        {h.startDate === h.endDate ? h.startDate : `${h.startDate} – ${h.endDate}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5">

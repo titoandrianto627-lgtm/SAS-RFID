@@ -591,9 +591,34 @@ export async function scanAttendanceFirestore(
 
   const now = new Date();
   const today = getJakartaDateString(now);
-  const dayCheck = checkSchoolDayStatus(today, holidays);
-  if (dayCheck.isLocked) {
-    throw new Error(`Sistem absensi terkunci: ${dayCheck.reason}.`);
+  const localDayCheck = checkSchoolDayStatus(today, holidays);
+  if (localDayCheck.isLocked) {
+    throw new Error(`Sistem absensi terkunci: ${localDayCheck.reason}.`);
+  }
+
+  // Re-verify live holidays from Firestore so newly added holidays immediately lock scanning
+  try {
+    const liveHolidaySnap = await getDocs(query(collection(db, 'holidays'), limit(200)));
+    const liveHolidays: Holiday[] = liveHolidaySnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        title: String(data.title || 'Hari Libur'),
+        startDate: String(data.startDate || ''),
+        endDate: String(data.endDate || data.startDate || ''),
+        description: data.description ? String(data.description) : undefined,
+        createdBy: String(data.createdBy || ''),
+        createdAt: '',
+      };
+    });
+    const liveDayCheck = checkSchoolDayStatus(today, liveHolidays);
+    if (liveDayCheck.isLocked) {
+      throw new Error(`Sistem absensi terkunci: ${liveDayCheck.reason}.`);
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Sistem absensi terkunci:')) {
+      throw err;
+    }
   }
 
   const normalized = code.trim().toUpperCase();
